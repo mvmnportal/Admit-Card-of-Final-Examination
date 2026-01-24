@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MVM Nalbari - Admit Portal</title>
+    <title>Admit Card Download Portal</title>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&family=Roboto:wght@400;500;700&family=Libre+Barcode+39&display=swap" rel="stylesheet">
@@ -112,6 +112,41 @@
         #msg { margin-top: 20px; font-weight: 700; font-size: 16px; }
         .loading-state { color: #2196f3; display: flex; align-items: center; justify-content: center; gap: 10px; font-style: italic; }
         .error-state { color: #d32f2f; }
+        
+        /* --- Official Alert Messages CSS --- */
+        .alert-box {
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+            text-align: left;
+            margin-top: 15px;
+            border-left: 5px solid;
+        }
+        
+        /* Red Alert for BLOCKED */
+        .alert-danger {
+            background-color: #fdf2f2;
+            border-color: #d32f2f;
+            color: #b71c1c;
+        }
+        
+        /* Yellow Alert for NOT RELEASED */
+        .alert-warning {
+            background-color: #fff8e1;
+            border-color: #ff8f00;
+            color: #bf360c;
+        }
+
+        .alert-header {
+            font-weight: 800;
+            font-size: 14px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
 
         /* --- Admit Card Layout --- */
         .page-container { width: 210mm; display: none; margin-top: 20px; }
@@ -328,11 +363,43 @@
                 } else {
                     // ID correct, now check Date of Birth
                     if (String(studentByID['Date of Birth']) === dob) {
-                        // Both correct
-                        renderCard(studentByID);
-                        document.getElementById('loginWrapper').style.display = 'none';
-                        document.getElementById('admitCardContainer').style.display = 'block';
-                        document.getElementById('actionArea').style.display = 'flex';
+                        
+                        // --- NEW STATUS CHECK LOGIC ---
+                        const status = String(studentByID['Status'] || '').trim().toLowerCase();
+
+                        // 1. BLOCKED STATUS (DUES)
+                        if (status === 'block') {
+                            msg.innerHTML = `
+                                <div class="alert-box alert-danger">
+                                    <div class="alert-header"><i class="fa-solid fa-ban"></i> ADMINISTRATIVE HOLD</div>
+                                    <strong>Admit Card Withheld Due to Pending Dues.</strong><br>
+                                    Please contact the school accounts office to clear your outstanding dues. Once updated, you will be able to download the admit card.
+                                </div>
+                            `;
+                            btn.disabled = false;
+                            generateCaptcha();
+                        } 
+                        // 2. NOT RELEASED STATUS
+                        else if (status === 'not release') {
+                             msg.innerHTML = `
+                                <div class="alert-box alert-warning">
+                                    <div class="alert-header"><i class="fa-solid fa-circle-info"></i> NOT YET RELEASED</div>
+                                    <strong>Admit Card Not Generated.</strong><br>
+                                    Your Admit Card has not been released yet. Please check the official school website for the latest examination updates.
+                                </div>
+                            `;
+                            btn.disabled = false;
+                            generateCaptcha();
+                        }
+                        // 3. ACTIVE STATUS (ALLOW DOWNLOAD)
+                        else {
+                            renderCard(studentByID);
+                            document.getElementById('loginWrapper').style.display = 'none';
+                            document.getElementById('admitCardContainer').style.display = 'block';
+                            document.getElementById('actionArea').style.display = 'flex';
+                        }
+                        // ------------------------------
+
                     } else {
                         // DOB incorrect
                         msg.innerHTML = '<span class="error-state">Wrong Date of Birth</span>';
